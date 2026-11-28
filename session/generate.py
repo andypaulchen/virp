@@ -13,6 +13,11 @@ with warnings.catch_warnings():
     # Initialize the ML_Relaxer
     #mlrelaxer = ML_Relaxer(calc_name="mace_omat", calc_paths=None, optimizer="LBFGSLineSearch", relax_cell=True)
 
+    # Batched GPU relaxation of all virtual cells with TensorNet + NVIDIA ALCHEMI
+    # (needs matgl[alchmtk], i.e. nvalchemi-toolkit; see virp/relax.py)
+    #mlrelaxer = ML_Relaxer(calc_name="tensornet_matpes_pbe_v2", relax_cell=True, batched=True, batch_size=64)
+    #Session(relaxer=mlrelaxer)
+
     # Default Settings
     Session()
 

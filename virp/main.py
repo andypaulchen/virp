@@ -301,18 +301,31 @@ def MakeVirtualCells(input_cif, min_length=15.0, max_atoms=1000, length_floor=3.
             PermutativeFill(sc_file, pfill_file, verbose = True if i == 0 else False)
             print(f"\rGenerating virtual cell #{i} ({i+1}/{sample_size})", end="", flush=True)
 
-            # Relax
+            # Relax one at a time (default). Batched relaxers (ALCHEMI) relax everything below.
             # 30 Oct 2025: If relaxer is None, don't relax! (was CHGNET)
-            if relaxer != None:
+            if relaxer != None and not getattr(relaxer, "batched", False):
                 structure = Structure.from_file(pfill_file)
                 result = relaxer.relax(structure, verbose=False)
                 stropt_file_name = fname+"_virtual_"+str(i)+"_stropt.cif"
                 stropt_file = Path(stropt_path) / stropt_file_name 
                 result['final_structure'].to(stropt_file)
-            else:
+            elif relaxer == None:
                 print("\nNo relaxer specified; skipping structure optimization.")
                 nostropt_file = Path(stropt_path) / "no_relax"
                 nostropt_file.touch()
+
+        # Batched relaxation of all virtual cells at once (ALCHEMI, GPU)
+        if relaxer != None and getattr(relaxer, "batched", False):
+            print(f"\nRelaxing {sample_size} virtual cells in batches of {relaxer.batch_size}")
+            structures = [Structure.from_file(Path(no_stropt_path) / (fname+"_virtual_"+str(i)+".cif")) for i in range(sample_size)]
+            results = relaxer.relax_batch(structures, verbose=True)
+            n_unconverged = 0
+            for i, result in enumerate(results):
+                stropt_file = Path(stropt_path) / (fname+"_virtual_"+str(i)+"_stropt.cif")
+                result['final_structure'].to(stropt_file)
+                n_unconverged += not result['converged']
+            if n_unconverged:
+                print(f"Warning: {n_unconverged}/{sample_size} virtual cells did not reach the force tolerance.")
         
         with open(Path(fname) / "_JOBDONE", 'w') as file: pass # make an empty file signalling completion
         print("\nAll cells generated (see _JOBDONE file).")
@@ -369,7 +382,7 @@ def Session(folder_path = "", min_length=15.0, max_atoms=1000, length_floor=3.0,
 
         try:
             # Generate virtual cell samples
-            min_dist_prescribed, min_dist_actual, sc_matrix = MakeVirtualCells(filename, min_length=min_length, max_atoms=max_atoms, length_floor=length_floor, sample_size=sample_size, relaxer = None)
+            min_dist_prescribed, min_dist_actual, sc_matrix = MakeVirtualCells(filename, min_length=min_length, max_atoms=max_atoms, length_floor=length_floor, sample_size=sample_size, relaxer = relaxer)
 
             # Extract metadata: chemical formula
             structure = Structure.from_file(filename)
