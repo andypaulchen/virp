@@ -10,8 +10,8 @@ from .enumerate import *
 from .relax import *
 
 __copyright__  = "Kedar Hippalgaonkar's Materials by Design Lab"
-__version__    =  "2.2.0"
+__version__    =  "2.2.1"
 __maintainer__ = "Andy Paul Chen"
 __email__      = "la.vache.qui.vit@gmail.com"
 __status__     = "Development"
-__date__       = "4 December 2025"
+__date__       = "2 October 2026"

@@ -156,7 +156,7 @@ def motifs_census_folder(
     for cif_path in tqdm(cif_paths, desc="Analyzing CIFs"):
         file_name = os.path.splitext(os.path.basename(cif_path))[0]
         cliqueration = motifs(cif_path, x_diff_weight=x_diff_weight)
-        census = motifs_census(cliqueration, geometry_analysis=geometry_analysis)
+        census = motifs_census(cliqueration)
         rows[file_name] = census.set_index("clique_type")[value_col]
 
     result = pd.DataFrame(rows).T.fillna(fill_value)
